@@ -55,7 +55,7 @@ export function renderAssistant(container, ctx) {
   let disposed = false, active = null;
   const section = el('section','aw-assist');
   const lede = el('div','aw-lede');
-  lede.append(el('h1','', 'AirWise AI'), el('p','', 'Ask about outdoor plans, indoor air or a lower-emission routine in ' + ctx.city.name + '.'));
+  lede.append(el('h1','', 'Air Quality Guide'), el('p','', 'Ask about outdoor plans, indoor air or a lower-emission routine in ' + ctx.city.name + '.'));
   const chat = el('div','aw-chat');
   const head = el('div','aw-chat-head');
   const name = el('h3','', ctx.city.name + ' conversation');
@@ -87,21 +87,6 @@ export function renderAssistant(container, ctx) {
   const dataNote=el('p','aw-data-note');
   const stamp=timeLabel(ctx.data?.now?.time,ctx.data?.timezone);
   dataNote.textContent=(stamp ? 'Model time ' + stamp + '. ' : 'Local model time unavailable. ') + 'Your question and selected location go to the assistant. Avoid personal medical details.';
-  const shared={};
-  if(ctx.prefs?.dailyPlan?.activity)shared.activity=[ctx.prefs.dailyPlan.activity,ctx.prefs.dailyPlan.period].filter(Boolean).join(', ');
-  if(ctx.prefs?.roomScenario){
-    const room=ctx.prefs.roomScenario;
-    shared.household=[Number.isFinite(room.area)&&room.area+' '+room.unit+' room',room.fuel&&room.fuel+' cooking',room.purifier&&'purifier '+room.purifier].filter(Boolean).join(', ');
-  }
-  const routine=ctx.prefs?.profile;
-  if(routine){
-    shared.commute=routine.commute;shared.activity=[shared.activity,routine.exercise].filter(Boolean).join(', ');
-    shared.household=[shared.household,routine.children&&'children',routine.seniors&&'seniors',routine.sensitivity&&'respiratory sensitivity'].filter(Boolean).join(', ');
-  }
-  const consent=el('input'); consent.type='checkbox';
-  if(Object.keys(shared).length){
-    const label=el('label','aw-consent');label.append(consent,document.createTextNode('Share my saved routine and household settings with the assistant for this question.'));form.append(label);
-  }
   form.append(compose,dataNote);
   form.addEventListener('submit',e=>{e.preventDefault();ask(input.value);});
   input.addEventListener('input',() => { send.disabled=!!active || !input.value.trim(); });
@@ -128,13 +113,12 @@ export function renderAssistant(container, ctx) {
     active=new AbortController();
     if(append) turns.push({user:true,title:'You',text:q});
     input.value='';draw();
-    const history=turns.slice(0,append?-1:undefined).filter(t=>!t.error).slice(-6).map(t=>({role:t.user?'user':'assistant',text:t.text.slice(0,1000)}));
     const timer=setTimeout(()=>active?.abort(),35000);
     try {
-      const response=await json('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:active.signal,body:JSON.stringify({city:{name:ctx.city.name,lat:ctx.city.lat,lon:ctx.city.lon},standard:ctx.standard,question:q,history,prefs:consent.checked?shared:undefined})});
+      const response=await json('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:active.signal,body:JSON.stringify({city:{name:ctx.city.name,lat:ctx.city.lat,lon:ctx.city.lon},standard:ctx.standard,question:q})});
       if(disposed)return;
       if(typeof response.answer!=='string'||!response.answer.trim())throw Error('The assistant returned an empty answer.');
-      const title=response.mode==='gemini'?'Gemini · environmental assistant':'Local guidance · rules-based';
+      const title='Forecast-based guidance';
       const answerTime=timeLabel(response.sourceTime,ctx.data?.timezone);
       const note=[response.notice,answerTime && 'Model time '+answerTime].filter(Boolean).join(' · ');
       turns.push({title,text:[response.answer,note].filter(Boolean).join('\n\n')});
@@ -165,7 +149,7 @@ const suite = [
   ['Cache behaviour','Compares two retrieval timestamps inside the configured lifetime.'],
   ['Shared location','Compares the forecast in this view with a fresh request for its coordinates.'],
   ['Planner consistency','Ranks two controlled forecast hours and excludes a missing observation.'],
-  ['AI backend configuration','Inspects server health and whether Gemini is configured.'],
+  ['Server health','Checks whether the server responds.'],
   ['Browser storage and navigation','Exercises local storage and checks the visible application shell.']
 ];
 
@@ -187,7 +171,7 @@ export function createInspectorChecks(ctx,{signal,rendered,request=json}) {
       async()=>{const [d,h]=await Promise.all([env(),health()]);if(d.stale||!d.fetchedAt)return skip('Fresh retrieval required to test cache reuse.');if(!Number.isFinite(h.cacheTtlSeconds)||h.cacheTtlSeconds<=0)return skip('A positive cache lifetime is required.');const age=Date.now()-Date.parse(d.fetchedAt);if(!Number.isFinite(age)||age<0||age>=h.cacheTtlSeconds*1000)return skip('Data fall outside the cache reuse interval.');const repeat=await request(url,opts);return evaluate(repeat.fetchedAt===d.fetchedAt,'Repeated retrieval reused the same timestamp within the '+h.cacheTtlSeconds+' s lifetime. Expiry is covered separately in server tests.','Two reads inside the cache lifetime returned different retrieval timestamps.');},
       async()=>{const d=await env();if(!ctx.data?.now||!d.now)return skip('Load environmental data for this city first.');if(ctx.data.now.time!==d.now.time)return skip('Forecast times changed between reads. Refresh the view and retry.');const match=['aqi','pm25','temp'].filter(k=>Number.isFinite(d.now[k]));if(!match.length)return skip('No comparable metrics available.');return evaluate(match.every(k=>d.now[k]===ctx.data.now[k]),'Shared view values match the selected coordinates and forecast time.','Shared data differ from a request for the selected coordinates.');},
       async()=>{const {rankHours}=await import('./decisions.mjs');const ranked=rankHours([{time:3600,pm25:6},{time:7200,pm25:88},{time:10800,pm25:null}],{now:0,zone:'UTC',activity:'run'});return evaluate(ranked.length===2&&ranked[0].time===3600,'Lower-PM2.5 hour ranked first. Missing PM2.5 was excluded.','Planner did not rank the forecast fixture as expected.');},
-      async()=>{const h=await health();if(!h.ok)return fail('Server health check failed.');return h.geminiConfigured?pass('Server reports Gemini configuration present. Credential validity requires an actual conversation.'):result('Not configured','Server is reachable. Set a Gemini key and model to enable generative answers.');},
+      async()=>{const h=await health();return h.ok?pass('Server health check passed.'):fail('Server health check failed.');},
       async()=>{const k='airwise:diagnostic:'+crypto.randomUUID();try{localStorage.setItem(k,'ok');const stored=localStorage.getItem(k)==='ok';const nav=document.querySelector('nav,[role="navigation"]');return evaluate(stored&&rendered()&&!!nav,'Storage round trip, navigation landmark and inspector render passed.','Local storage, the active view or a navigation landmark is unavailable.');}finally{localStorage.removeItem(k);}}
     ];
 }

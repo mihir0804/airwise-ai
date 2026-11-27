@@ -9,7 +9,7 @@ function setup(overrides={}) {
   const calls=[];
   const request=async url=>{
     calls.push(url);
-    if(url.includes('/health'))return {ok:true,geminiConfigured:false,cacheTtlSeconds:300,...overrides.health};
+    if(url.includes('/health'))return {ok:true,cacheTtlSeconds:300,...overrides.health};
     if(url.includes('/search'))return overrides.geo??[{name:'Pune',lat:18.52,lon:73.86}];
     return env;
   };
@@ -21,8 +21,8 @@ test('Inspector checks source, geocoding, actual scientific modules, planner and
   assert.deepEqual(results.map(v=>v.status),Array(10).fill('Passed'));
   assert.equal(calls.filter(u=>u.includes('/environment')).length,2);
 });
-test('Unconfigured Gemini is identified separately from a health failure',async()=>{
-  assert.equal((await setup().tasks[10]()).status,'Not configured');
+test('Server health distinguishes a healthy response from a failure',async()=>{
+  assert.equal((await setup().tasks[10]()).status,'Passed');
   assert.equal((await setup({health:{ok:false}}).tasks[10]()).status,'Failed');
 });
 test('Null local data and expired cache checks skip; bad coordinates and missing weather fail',async()=>{

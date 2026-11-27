@@ -1,4 +1,4 @@
-# AirWise AI
+# AirWise
 
 An environmental atlas for households navigating urban smog. Start in Earth Experience, select a city, check My Environment for source times, then use Daily Plan or the copilot to explore a routine. Compare & Insights aligns locations by time. Indoor Air estimates room filtration requirements. Impact separates inhaled particle mass from travel and household emissions.
 
@@ -10,13 +10,7 @@ Use Node.js 22 or newer. No npm package installation is required.
 npm start
 ```
 
-Open http://127.0.0.1:5173. For Gemini, copy .env.example to .env, set GEMINI_API_KEY and GEMINI_MODEL to credentials and a model available to your Google AI account, then run:
-
-```
-node --env-file=.env server.mjs
-```
-
-Set secrets in the deployed runtime for hosted use. A Gemini subscription in an IDE does not configure the server. Without server credentials, the copilot identifies its rules-based answers. See DATA_SOURCES.md for provider licensing, modelling assumptions, and source attribution. See public/earth/SOURCES.txt for imagery and map credits.
+Open http://127.0.0.1:5173. The application uses public environmental data and includes a rules-based air-quality guide. See [data sources and methods](DATA_SOURCES.md) and [imagery and map credits](public/earth/SOURCES.txt).
 
 ## Verification and deployment
 
@@ -37,7 +31,7 @@ The build emits dist/server/index.js, a self-contained Web Worker ES module. A N
 | Location | Geocoding, shortcuts, GPS on request, coordinates, saved cities and home. | GPS requires permission and a secure origin. |
 | Compare | Add, remove and reorder cities, aligned forecast trajectories and comparable units. Alignment fixtures passed. | Live comparisons require matching model hours. |
 | Daily plan | Activity-specific deterministic ranking, time-of-day filters and calendar export. Missing data reduces coverage. | Ranking is a planning heuristic. |
-| Copilot | Server-side Gemini adapter, local guidance, contextual history, opt-in settings. Mocked provider tests. | Live Gemini verification requires account credentials and model. |
+| Air Quality Guide | Forecast-based guidance for outdoor activities, commuting and indoor filtration. | Available advice depends on location and forecast coverage. |
 | Indoor air | Room volume, CADR, ACH, infiltration and particle assumptions. Calculation fixtures passed. | Indoor estimates depend on inputs. |
 | Impact | Separate exposure, travel and energy calculations with editable assumptions. | Reference factors are illustrative and dated. Use appropriate local factors. |
 | Profile | Device-local preferences, export, motion and appearance controls. | Cross-device accounts are outside this build. |

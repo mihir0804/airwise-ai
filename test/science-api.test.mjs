@@ -56,7 +56,7 @@ test('Geocoding validates coordinates and preserves administrative disambiguatio
 });
 test('API validates configuration, method, coordinates and POST boundaries',async()=>{
   const req=(path,init)=>handleApi(new Request('https://airwise.example/api/'+path,init),{});
-  assert.equal((await(await req('health')).json()).geminiConfigured,false);
+  assert.equal((await(await req('health')).json()).ok,true);
   assert.equal((await req('environment?lat=&lon=0')).status,400);
   assert.equal((await req('search?q=a')).status,400);
   assert.equal((await req('ask')).status,405);
@@ -64,17 +64,11 @@ test('API validates configuration, method, coordinates and POST boundaries',asyn
   assert.equal((await req('ask',{method:'POST',body:'text'})).status,415);
   assert.equal((await req('ask',{method:'POST',headers:{'content-type':'application/json'},body:'x'.repeat(17000)})).status,413);
 });
-test('A fresh upstream forecast grounds local, Gemini, and invalid-key answers',async()=>{
+test('A fresh upstream forecast grounds guidance in the requested city and AQI standard',async()=>{
   const original=globalThis.fetch;
   const base=Math.floor(Date.now()/3600000)*3600-86400;
   const at=Array.from({length:72},(_,i)=>base+i*3600);
-  let geminiOutcome='ok',geminiPayload;
-  globalThis.fetch=async(url,opts)=>{
-    if(String(url).includes('generativelanguage.googleapis.com')){
-      if(geminiOutcome==='error')return new Response('',{status:403});
-      geminiPayload=JSON.parse(opts.body);
-      return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Model-backed test response.'})}]}}]});
-    }
+  globalThis.fetch=async(url)=>{
     const doc=await(await fetcher(url)).json();
     doc.hourly.time=at;
     for(const key of Object.keys(doc.hourly).filter(k=>k!=='time'))doc.hourly[key]=at.map(()=>25);
@@ -84,10 +78,5 @@ test('A fresh upstream forecast grounds local, Gemini, and invalid-key answers',
     const q={city:{lat:18.52,lon:73.85,name:'Pune'},question:'When can I walk outdoors?',standard:'IN'};
     const send=async(env={})=>(await handleApi(new Request('https://airwise.example/api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(q)}),env)).json();
     const local=await send();assert.equal(local.mode,'local');assert.match(local.answer,/Pune/);assert.match(local.answer,/CPCB/);assert.match(local.answer,/25 µg\/m³/);
-    const env={GEMINI_API_KEY:'test-only',GEMINI_MODEL:'test-only'};
-    const generative=await send(env);assert.equal(generative.mode,'gemini');assert.equal(generative.answer,'Model-backed test response.');
-    const context=JSON.parse(geminiPayload.contents[0].parts[0].text).context;
-    assert.equal(context.current.pm25,25);assert.equal(context.hours.length,24);assert.equal(context.standard,'IN');
-    geminiOutcome='error';const fallback=await send(env);assert.equal(fallback.mode,'local');assert.match(fallback.notice,/temporarily unavailable/);assert.equal(fallback.sourceTime,local.sourceTime);
   }finally{globalThis.fetch=original;}
 });

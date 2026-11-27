@@ -23,11 +23,9 @@ The Indian estimate uses the CPCB breakpoint table. It considers six modeled pol
 - https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf
 - https://cpcb.nic.in/national-air-quality-index/
 
-## AI
+## Air Quality Guide
 
-Set both GEMINI_API_KEY and GEMINI_MODEL on the server. Select a model available to the issuing account that supports generateContent and structured JSON output. The API assembles numerical context on the server. Questions, recent dialogue, selected city, forecast and any included preferences are sent to Google only in configured mode. A failed provider call is explicitly labeled and answered by local rules. Conversation content and keys are not logged by the local server. The local rule compares available future hours by particle concentrations and can restrict results to morning or evening. It provides general educational information. The compare and planner views cover further decisions.
-
-- https://ai.google.dev/api/generate-content
+The server applies rules to the selected location's forecast. It can compare hourly particle concentrations and filter results by time of day. City comparisons show each city's source timestamp.
 
 ## Flight path and locality
 

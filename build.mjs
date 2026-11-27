@@ -1,5 +1,5 @@
 // Produce a self-contained Worker with the same API implementation and assets as the local server.
-import {readFile,readdir,mkdir,writeFile,copyFile} from 'node:fs/promises';
+import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const mime={'.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.html':'text/html','.txt':'text/plain','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
 async function entries(dir){const files=await readdir(dir,{withFileTypes:true});return (await Promise.all(files.map(f=>f.isDirectory()?entries(path.join(dir,f.name)):path.join(dir,f.name)))).flat()}
@@ -16,5 +16,5 @@ export default { async fetch(request,env) {
   if(!Array.isArray(entry))return new Response('Not found',{status:404});
   return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(entry[1]),c=>c.charCodeAt(0)),{headers:{'Content-Type':entry[0],'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Cache-Control':'no-cache'}});
 }};`;
-await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursive:true});await copyFile('.openai/hosting.json','dist/.openai/hosting.json');await writeFile('dist/server/index.js',worker);
+await mkdir('dist/server',{recursive:true});await writeFile('dist/server/index.js',worker);
 console.log('Built worker and '+Object.keys(assets).length+' public assets');
