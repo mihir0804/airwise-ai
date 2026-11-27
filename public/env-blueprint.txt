@@ -1,0 +1,13 @@
+PORT=5173
+HOST=127.0.0.1
+OPEN_METEO_CACHE_TTL_SECONDS=300
+OPEN_METEO_API_KEY=
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3-flash-preview
+
+# Optional private room-sensor bridge; independent random tokens, 24+ characters each.
+SENSOR_DEVICE_ID=
+SENSOR_WRITE_TOKEN=
+SENSOR_READ_TOKEN=
+# Node deployment: directory on a persistent volume (single server process).
+SENSOR_STORAGE_DIR=

@@ -1,0 +1,25 @@
+.aw-orbit{position:relative;isolation:isolate;width:100%;height:100%;min-height:315px;overflow:hidden;background:radial-gradient(ellipse at 51% 44%,#112439 0%,#0a1524 41%,#080e1a 74%,#080d16);font-family:inherit;color:#dce7f3;--aw-gold:#fab871;user-select:none}
+.aw-orbit-canvas,.aw-orbit-ink,.aw-orbit-markers,.aw-orbit-local{position:absolute;inset:0;width:100%;height:100%}
+.aw-orbit-canvas{z-index:1;touch-action:none;cursor:grab;outline-offset:-3px}.aw-orbit-canvas:active{cursor:grabbing}.aw-orbit-canvas:focus-visible,.aw-orbit button:focus-visible{outline:2px solid #b2f5ff}
+.aw-orbit-ink{z-index:2;pointer-events:none}
+.aw-orbit-markers{z-index:4;pointer-events:none}
+.aw-orbit .aw-spot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-content:center;width:22px;height:22px;background:none;padding:0;border:0;color:#8be2ff;cursor:pointer}
+.aw-spot i{display:block;width:5px;height:5px;border:1px solid #bceaff;background:#4b9db9;border-radius:50%;box-shadow:0 0 7px #71c5ed}
+.aw-spot[aria-current] i{width:8px;height:8px;border:2px solid #fff0d9;box-shadow:0 0 0 4px #ffb3663d,0 0 0 9px #ffb1661f,0 0 13px #ffb861;background:#ffb363}
+.aw-spot span{position:absolute;left:calc(100% + 4px);bottom:14px;white-space:nowrap;color:#e4f4f9;font:500 10px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px #000}
+.aw-spot[aria-current] span{bottom:19px;left:calc(100% + 9px);padding:5px 9px;border:1px solid #c2a88877;border-radius:4px;background:#101a26e8;color:#fff1dc;font-weight:650;font-size:12px}
+.aw-spot[aria-current] span:before{content:"";position:absolute;width:16px;height:1px;background:#cfa979;left:-15px;bottom:-3px;transform:rotate(-35deg)}
+.aw-orbit .aw-orbit-tools{position:absolute;z-index:6;right:14px;bottom:32px;display:flex;border:1px solid #334153;background:#101a28dd;border-radius:7px;overflow:hidden}
+.aw-orbit-tools button{display:grid;place-content:center;width:31px;height:30px;border:0;border-radius:0;background:transparent;color:#d0e1eb;padding:0;font:17px/1 system-ui;cursor:pointer}.aw-orbit-tools button+button{border-left:1px solid #334153}.aw-orbit-tools button:disabled{opacity:.28;cursor:default}.aw-orbit-tools button:hover:enabled{background:#203040}
+.aw-orbit-caption{position:absolute;z-index:5;left:13px;bottom:9px;right:10px;pointer-events:none;display:flex;justify-content:space-between;align-items:end;gap:8px;font:9px/1.4 system-ui,sans-serif;color:#a8b7c5}.aw-orbit-caption a{color:inherit;pointer-events:auto}
+.aw-orbit-scale{position:absolute;left:14px;bottom:33px;border-bottom:1px solid #8ab0c0;color:#b4cad6;font:9px/1.6 monospace;z-index:5;text-align:center}
+.aw-orbit-local{z-index:1;overflow:hidden;pointer-events:none}.aw-orbit-local-plane{position:absolute;inset:-12%;transform:perspective(880px) rotateX(15deg) scale(1.04);transform-origin:center}.aw-orbit-local img{position:absolute;width:256px;height:256px;max-width:none;filter:invert(91%) hue-rotate(161deg) saturate(.6) brightness(.85);opacity:.85}
+.aw-orbit-info{position:absolute;z-index:5;top:12px;right:12px;color:#b4c8d5;font:9px/1.4 ui-monospace,monospace;pointer-events:none;text-align:right}
+@media(max-width:480px){.aw-orbit-caption{font-size:8px}.aw-orbit-tools{bottom:30px}.aw-orbit-info{font-size:8px}}
+.aw-spot[aria-current] i{background:var(--point,#ffb363);box-shadow:0 0 0 4px color-mix(in srgb,var(--point,#ffb363) 36%,transparent),0 0 0 9px color-mix(in srgb,var(--point,#ffb363) 17%,transparent),0 0 15px var(--point,#ffb363)}
+.aw-orbit-info{pointer-events:auto}
+.aw-orbit-select{max-width:128px;padding:5px 20px 5px 7px;border:1px solid #344656;border-radius:4px;background:#101d2bdd;color:#c4deea;font:10px/1.4 system-ui,sans-serif;cursor:pointer}
+.aw-orbit-select:focus-visible{outline:2px solid #b2f5ff}
+.aw-spot.aw-tip-left span{left:auto;right:calc(100% + 10px)}
+.aw-spot.aw-tip-left[aria-current] span:before{left:auto;right:-15px;transform:rotate(35deg)}
+.aw-orbit-local{background:transparent}.aw-orbit-local-plane{inset:0;transform:none}.aw-orbit-local-plane img{left:0;top:0;opacity:1;filter:saturate(.76) brightness(.92)}.aw-orbit-local .terrain-relief{mix-blend-mode:normal}.aw-orbit-caption{z-index:8;text-shadow:0 1px 3px #000}.aw-orbit-caption span{background:#0c1728cc;border-radius:3px;padding:2px 4px}.aw-orbit-caption span:last-child{text-align:right}
