@@ -1,3 +1,4 @@
+import {fetchEnvironment} from './environment-data.js';
 import {resolveView,mountSubnav,loadTool} from './workspace-tools.js';
 import {mountJourney} from './journey.js';
 import {locateDevice} from './earth/location.js';
@@ -24,7 +25,25 @@ function savePrefs(p){prefs={...prefs,...p};try{localStorage.setItem('airwise.pr
 function notify(s){$('#toast').textContent=s;setTimeout(()=>{if($('#toast').textContent===s)$('#toast').textContent=''},3000)}
 savePrefs({});
 const inFlight=new Map();
-async function getEnvironment(c){const url='/api/environment?lat='+encodeURIComponent(c.lat)+'&lon='+encodeURIComponent(c.lon);if(!inFlight.has(url)){inFlight.set(url,fetch(url,{signal:AbortSignal.timeout(24000)}).then(async r=>{const j=await r.json();if(!r.ok||!j.now)throw Error(j.error||'Environmental service unavailable');return j}).finally(()=>inFlight.delete(url)))}return inFlight.get(url)}
+function getEnvironment({lat,lon}){
+ const url='/api/environment?'+new URLSearchParams({lat,lon});
+ if(!inFlight.has(url)){
+   const hosted=fetch(url,{signal:AbortSignal.timeout(9000)}).catch(()=>null);
+   const result=hosted.then(async response=>{
+     if(!response||response.status>=500)return fetchEnvironment(lat,lon);
+     const data=await response.json();
+     if(!response.ok||!data.now)throw Error(data.error||'Environmental service unavailable');
+     if(data.providers?.air!=='unavailable')return data;
+     try{
+       const direct=await fetchEnvironment(lat,lon);
+       if(direct.providers.air==='available')return direct;
+     }catch{/* Retain the validated weather data from the server. */}
+     return data;
+   });
+   inFlight.set(url,result.finally(()=>inFlight.delete(url)));
+ }
+ return inFlight.get(url);
+}
 function ctx(){return {city,data,standard:standard(),prefs,savePrefs,getEnvironment}}
 function setCity(c,source='selected'){
  if(!validCity(c))return;

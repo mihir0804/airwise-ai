@@ -5,8 +5,8 @@ const mime={'.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','
 async function entries(dir){const files=await readdir(dir,{withFileTypes:true});return (await Promise.all(files.map(f=>f.isDirectory()?entries(path.join(dir,f.name)):path.join(dir,f.name)))).flat()}
 const assets={};
 for(const file of await entries('public')){const type=mime[path.extname(file)];if(!type)throw Error('Unsupported asset '+file);assets['/'+path.relative('public',file).split(path.sep).join('/')]=[type,(await readFile(file)).toString('base64')]}
-const modules=['public/sensor-schema.js','sensor/webhook.mjs','public/science.js','public/environment-data.js','geo/boundary-index.mjs','geo/hierarchy.mjs','geo/weather-flow.mjs','api.mjs'];
-const source=(await Promise.all(modules.map(async file=>(await readFile(file,'utf8')).replace(/^import [^\n]+;$/gm,'').replace(/^export /gm,'')))).join('\n');
+const modules=['public/sensor-schema.js','sensor/webhook.mjs','public/science.js','public/local-guidance.js','public/environment-data.js','geo/boundary-index.mjs','geo/hierarchy.mjs','public/weather-data.js','geo/weather-flow.mjs','api.mjs'];
+const source=(await Promise.all(modules.map(async file=>(await readFile(file,'utf8')).replace(/^import [^\n]+;$/gm,'').replace(/^export \{[^\n]+\} from [^\n]+;$/gm,'').replace(/^export /gm,'')))).join('\n');
 const worker=source+'\nconst assets='+JSON.stringify(assets)+';\n'+`
 export default { async fetch(request,env) {
   const p=new URL(request.url).pathname;

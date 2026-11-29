@@ -1,3 +1,5 @@
+import {localAnswer} from './local-guidance.js';
+
 const sessions = new Map();
 const prompts = [
   ['Outdoor run','Can I go for an outdoor run today?'],
@@ -118,6 +120,10 @@ export function renderAssistant(container, ctx) {
       const response=await json('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},signal:active.signal,body:JSON.stringify({city:{name:ctx.city.name,lat:ctx.city.lat,lon:ctx.city.lon},standard:ctx.standard,question:q})});
       if(disposed)return;
       if(typeof response.answer!=='string'||!response.answer.trim())throw Error('The assistant returned an empty answer.');
+      if(response.mode==='local'&&!Number.isFinite(response.sourceTime)&&ctx.data?.now&&!/mumbai.*pune|pune.*mumbai/i.test(q)){
+        response.answer=localAnswer(q,ctx.data,ctx.city,ctx.standard);
+        response.sourceTime=ctx.data.now.time;
+      }
       const title='Forecast-based guidance';
       const answerTime=timeLabel(response.sourceTime,ctx.data?.timezone);
       const note=[response.notice,answerTime && 'Model time '+answerTime].filter(Boolean).join(' · ');

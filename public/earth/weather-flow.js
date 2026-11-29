@@ -1,3 +1,4 @@
+import {readWeatherFlow} from '../weather-data.js';
 import {wrapLng,mercator} from './camera.js';
 import {aqiCategory} from '../science.js';
 import {project} from './render.js';
@@ -104,6 +105,17 @@ function streamlines(samples,w,h,radius){
 }
 const temperatureHue=degrees=>Math.max(0,Math.min(265,245-(degrees+20)*4.05));
 
+async function loadFlow(ticket,signal){
+  const hosted=await fetch('/api/weather-flow?'+ticket,{
+    signal:AbortSignal.any([signal,AbortSignal.timeout(8000)])
+  }).catch(()=>null);
+  if(hosted?.ok)return hosted.json();
+  const query=new URLSearchParams(ticket),kind=query.get('kind');
+  if(signal.aborted||kind==='water'||hosted&&hosted.status<500)throw Error('Weather layer unavailable');
+  const fetcher=(url,options)=>fetch(url,{...options,signal:AbortSignal.any([signal,options.signal])});
+  return readWeatherFlow(Number(query.get('lat')),Number(query.get('lon')),Number(query.get('zoom')),kind,undefined,fetcher);
+}
+
 export function airPanelMarkup(){
   return '<details class="flight-air" open><summary>Area air quality</summary><div class="flight-air-body"><strong data-aqi-reading>US AQI unavailable</strong><small data-aqi-location></small><small data-aqi-source>Waiting for model data…</small><dl>'+pollutants.map(([field,label])=>'<div><dt>'+label+'</dt><dd data-pollutant="'+field+'">Unavailable</dd></div>').join('')+'</dl><div class="flight-aqi-key" aria-label="Wind trail colour legend">'+severity.map(([upper,color,label],i)=>'<span style="--severity:'+color+'" title="'+label+'">'+(i===0?'0–50':i===5?'301+':(severity[i-1][0]+1)+'–'+upper)+'</span>').join('')+'</div><small>Wind colour · US AQI · grey means no AQI data. CAMS resolution ~45 km globally and ~11 km in Europe.</small></div></details>';
 }
@@ -147,9 +159,7 @@ export function mountWeatherFlow(container,status,airPanel){
     airTimer=setTimeout(async()=>{
       const request=new AbortController();airRequest=request;
       try{
-        const response=await fetch('/api/weather-flow?'+ticket,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(16000)])});
-        if(!response.ok)throw Error();
-        const data=await response.json();
+        const data=await loadFlow(ticket,request.signal);
         if(request.signal.aborted||ticket!==airKey)return;
         pollution=data.points;
         if(!pollution.length&&useDestination())return;
@@ -258,9 +268,7 @@ export function mountWeatherFlow(container,status,airPanel){
       const source=layer;
       const request=new AbortController();abort=request;
       try{
-        const r=await fetch('/api/weather-flow?'+ticket,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(16000)])});
-        if(!r.ok)throw Error('Weather layer unavailable');
-        const data=await r.json();
+        const data=await loadFlow(ticket,request.signal);
         if(ticket!==key||request.signal.aborted)return;
         points=data.points;layout();paint();
         const nearest=[...points].sort((a,b)=>Math.hypot(a.lat-view.lat,wrapLng(a.lon-view.lon)*Math.cos(view.lat*Math.PI/180))-Math.hypot(b.lat-view.lat,wrapLng(b.lon-view.lon)*Math.cos(view.lat*Math.PI/180)))[0];
